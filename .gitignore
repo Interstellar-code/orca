@@ -126,9 +126,11 @@ playwright-report/
 # Claude Code settings are machine-local.
 **/.claude/settings.local.json
 
-# Agent skills are installed per machine.
+# Ignore machine-local agent skills and track the fork's Codex workflows.
 /.claude/skills/
-/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/upstream-sync/
+!/.agents/skills/release/
 /skills-lock.json
 
 # Generated Clawpatch state includes machine-local paths and review records.

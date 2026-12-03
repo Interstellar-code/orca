@@ -2,7 +2,7 @@
 // Fails when a fork script, workflow or skill names a repo path or pnpm script that no longer exists
 // (an upstream move would otherwise break them silently; no test runs these files).
 import { existsSync, globSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '../..')
 const SCANNED = [
@@ -11,6 +11,7 @@ const SCANNED = [
   'config/fork/*.mjs',
   '.claude/skills/*/SKILL.md'
 ]
+const CODEX_SKILLS = ['.agents/skills/upstream-sync/SKILL.md', '.agents/skills/release/SKILL.md']
 // A path starts at a word boundary, so URLs, absolute paths, `$VAR/` and `../` prefixes never match.
 const REPO_PATH =
   /(?<![\w./~$@:%{}-])(?:config|src|mobile|scripts|resources|tests|docs|\.github)\/[\w@.+/-]*(?:[\w@+/-]|\.\w)/g
@@ -67,8 +68,13 @@ const mobileScripts = scriptNames('mobile')
 const problems = []
 
 const self = 'config/fork/check-fork-script-paths.mjs'
-for (const file of SCANNED.flatMap((pattern) => globSync(pattern, { cwd: root })).sort()) {
+const files = [...SCANNED.flatMap((pattern) => globSync(pattern, { cwd: root })), ...CODEX_SKILLS]
+for (const file of files.sort()) {
   if (file === self) {
+    continue
+  }
+  if (!existsSync(join(root, file))) {
+    problems.push(`missing file ${file}`)
     continue
   }
   const lines = readFileSync(join(root, file), 'utf8').split('\n')
@@ -82,6 +88,13 @@ for (const file of SCANNED.flatMap((pattern) => globSync(pattern, { cwd: root })
     const code =
       isMarkdown && !inFence ? [...line.matchAll(/`([^`]*)`/g)].map((m) => m[1]).join('\n') : line
     const at = `${file}:${index + 1}`
+    if (isMarkdown && !inFence) {
+      for (const [, target] of line.matchAll(/\]\((\.{1,2}\/[^\s)#]+\.md)(?:#[^\s)]*)?\)/g)) {
+        if (!existsSync(resolve(root, dirname(file), target))) {
+          problems.push(`${at}: missing linked file ${target}`)
+        }
+      }
+    }
     // `$VAR/config/...` and `./config/...` count as repo-root relative; URLs do not.
     const scan = line.replace(/(?:\$\{?\w+\}?|\$\(pwd\)|(?<![\w.])\.)\//g, ' ')
     for (const found of scan.matchAll(REPO_PATH)) {
