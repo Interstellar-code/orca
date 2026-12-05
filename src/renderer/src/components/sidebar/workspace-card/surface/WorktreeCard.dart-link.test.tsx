@@ -20,7 +20,8 @@ vi.mock('@/components/ui/tooltip', () => ({
   TooltipTrigger: ({ children }: { children: ReactNode }) => <>{children}</>
 }))
 vi.mock('../activity/use-worktree-activity-status', () => ({
-  useWorktreeActivityStatus: () => 'idle'
+  useWorktreeActivityStatus: () => 'idle',
+  selectWorktreeActivityStatus: () => 'idle'
 }))
 vi.mock('../../workspace-actions/sleep/use-worktree-sleep-state', () => ({
   useIsSleepingWorktree: () => false,

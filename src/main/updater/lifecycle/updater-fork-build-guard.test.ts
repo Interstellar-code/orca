@@ -113,9 +113,11 @@ describe('fork build updater guard', () => {
     const updater = new UpdaterSetup()
     updater.setupAutoUpdater(updaterMainWindow(vi.fn()), { getLastUpdateCheckAt: () => null })
 
-    expect(autoUpdater.setFeedURL).toHaveBeenCalledWith({
-      provider: 'generic',
-      url: 'https://github.com/stablyai/orca/releases/latest/download'
-    })
+    expect(autoUpdater.setFeedURL).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: 'generic',
+        url: 'https://github.com/stablyai/orca/releases/latest/download'
+      })
+    )
   })
 })

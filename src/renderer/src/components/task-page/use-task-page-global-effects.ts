@@ -2,6 +2,7 @@ import type { TaskPageJiraSummaryGenerationModel } from './jira/creation/use-tas
 import { useEffect } from 'react'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
+import { useTaskPagePreflightRetry } from './use-task-page-preflight-retry'
 
 // A non-modal dialog elsewhere (e.g. another pane's restart prompt) does not own the page's Esc.
 const NON_MODAL_DIALOG =
@@ -16,6 +17,15 @@ function isTextEntryTarget(target: HTMLElement): boolean {
   )
 }
 
+// Why: Esc on a focused control outside Tasks (e.g. a sidebar note button) must not leave the task page.
+function isTaskPageEscapeTarget(target: HTMLElement): boolean {
+  return (
+    target === document.body ||
+    target === document.documentElement ||
+    target.closest('[data-task-page]') !== null
+  )
+}
+
 export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationModel) {
   const {
     closeTaskPage,
@@ -23,10 +33,9 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
     taskSource,
     activeModal,
     linearStatusContextKey,
-    preflightStatusChecked,
-    preflightStatusContextKey,
     checkLinearConnection,
     refreshPreflightStatus,
+    preflightStatusLoading,
     expectedPreflightContextKey,
     jiraStatusContextKey,
     checkJiraConnection,
@@ -34,7 +43,6 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
     dartStatusReady,
     checkDartConnection,
     providerRuntimeContextKey,
-    preflightStatusCurrent,
     linearStatusReady,
     jiraStatusReady,
     githubListPending,
@@ -72,7 +80,7 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
         return
       }
       const target = event.target
-      if (!(target instanceof HTMLElement)) {
+      if (!(target instanceof HTMLElement) || !isTaskPageEscapeTarget(target)) {
         return
       }
 
@@ -125,9 +133,17 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
     dartConnectOpen
   ])
   useEffect(() => {
-    if (!preflightStatusCurrent || !preflightStatusChecked) {
-      void refreshPreflightStatus()
-    }
+    // The host owns freshness. Reopening Tasks can pick up an external install or sign-in.
+    void refreshPreflightStatus()
+  }, [expectedPreflightContextKey, refreshPreflightStatus])
+  useTaskPagePreflightRetry(
+    model.taskSourceHostAvailability,
+    model.runtimeTaskSourceHostIds,
+    preflightStatusLoading,
+    refreshPreflightStatus,
+    model.retryRuntimePreflight
+  )
+  useEffect(() => {
     if (!linearStatusReady) {
       void checkLinearConnection()
     }
@@ -145,16 +161,11 @@ export function useTaskPageGlobalEffects(model: TaskPageJiraSummaryGenerationMod
     dartStatusReady,
     taskSource,
     checkLinearConnection,
-    expectedPreflightContextKey,
     jiraStatusContextKey,
     jiraStatusReady,
     linearStatusContextKey,
     linearStatusReady,
-    providerRuntimeContextKey,
-    preflightStatusContextKey,
-    preflightStatusChecked,
-    preflightStatusCurrent,
-    refreshPreflightStatus
+    providerRuntimeContextKey
   ])
 
   const nextModel = model as typeof model & {
