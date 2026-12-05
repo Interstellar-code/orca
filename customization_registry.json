@@ -512,6 +512,8 @@
       "summary": "Two project skills. upstream-sync lists the upstream releases the fork lacks, asks which to sync to, merges on a branch in the invoking machine's own checkout, resolves conflicts against this registry, runs the gates, reviews and merges the PR, runs release, then asks Rohit for a live Dart check in the Mac app. release publishes the GitHub Release (fork-release.yml: Mac, Linux, Windows downloads), builds and installs on Ubu, and builds the Mac app for a swap Rohit runs. config/fork/upstream-sync.sh holds the report, release-target, record-release and record-sync helpers; rebuild-and-install.sh now calls its record-release. config/fork/fork-test-suite.mjs selects and runs the fork's own tests (the step-6 gate instead of the full suite).",
       "areas": ["tooling", "ci"],
       "key_paths": [
+        ".agents/skills/upstream-sync/SKILL.md",
+        ".agents/skills/release/SKILL.md",
         ".claude/skills/upstream-sync/SKILL.md",
         ".claude/skills/release/SKILL.md",
         "config/fork/upstream-sync.sh",
@@ -524,8 +526,8 @@
         "customization_registry.json"
       ],
       "commits": ["9ef4a116ea8", "6e720c2b786", "91c8a74dcfd"],
-      "touches_upstream_files": ["README.md"],
-      "sync_notes": "Upstream ignores /.claude/skills/ and docs/**, so these files are force-added; a sync never conflicts on them unless upstream starts tracking the same paths.",
+      "touches_upstream_files": [".gitignore", "README.md"],
+      "sync_notes": "Keep the Codex skill exceptions in .gitignore. The Codex entry points reuse the repo-local Claude Code runbooks. Upstream ignores /.claude/skills/ and docs/**, so new fork files there need force-add.",
       "known_gaps": [
         "Windows still builds on GitHub-hosted runners; the self-hosted Windows VM runner is not set up.",
         "The Mac install needs Rohit to run the swap line, because auto mode blocks quitting Orca."
