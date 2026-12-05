@@ -23,11 +23,7 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import '../activity/worktree-card-empty-inputs'
 import { checksLabel } from './workspace-review-check-label'
-import {
-  measurePeek,
-  PEEK_CARD_INSET,
-  type PeekGeometry
-} from './worktree-reference-peek-geometry'
+import { measurePeek, PEEK_CARD_INSET, type PeekGeometry } from './worktree-reference-peek-geometry'
 const EMPTY_DETAILS: WorkspaceReferenceDetailsMap = {}
 
 function singleReferenceLabel(item: WorkspaceAttachment, t: Translate = translate): string {
@@ -127,7 +123,6 @@ function priority(item: WorkspaceAttachment, details: WorkspaceReferenceDetailsM
           ? 3
           : 4
 }
-
 
 function openReviewStatus(review: WorktreeCardPrDisplay, t: Translate): string {
   switch (getProviderChecksOutcome(review.checksSummary, review.status)) {
