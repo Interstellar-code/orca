@@ -161,9 +161,11 @@ function bindPrefixedMethods<T extends object>(
   const bound: Record<string, unknown> = {}
   for (const name of Object.getOwnPropertyNames(Object.getPrototypeOf(instance))) {
     if (name.startsWith(prefix)) {
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: name is a prototype method of instance, so it is a keyof T; members are callable.
       bound[name] = (instance[name as keyof T] as (...args: unknown[]) => unknown).bind(instance)
     }
   }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: bound holds only prototype methods of instance, so its keys are keyof T.
   return bound as Partial<PublicMethods<T>>
 }
 

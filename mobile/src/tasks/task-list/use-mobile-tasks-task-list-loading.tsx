@@ -12,8 +12,10 @@ import {
   deferredMobileTaskProviderMessage,
   isDeferredOnMobileTaskProvider
 } from '../providers/mobile-task-provider-visibility'
+import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 
 export function useMobileTasksTaskListLoading(model: ProviderLoadActionsModel) {
+  const t = useMobileTranslation()
   const {
     appliedQuery,
     client,
@@ -103,7 +105,7 @@ export function useMobileTasksTaskListLoading(model: ProviderLoadActionsModel) {
               // Phase 1 has no mobile Dart reader; an unknown-but-deferred source must not fall through to another provider.
               if (isDeferredOnMobileTaskProvider(provider)) {
                 setItems([])
-                setError(deferredMobileTaskProviderMessage())
+                setError(deferredMobileTaskProviderMessage(t))
                 return
               }
               // Jira/Linear need repos only for workspace creation, not issue reads.

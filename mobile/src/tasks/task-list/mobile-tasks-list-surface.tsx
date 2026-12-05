@@ -43,7 +43,7 @@ export function renderMobileTasksListSurface(
   ) : !tasksSupported ? (
     renderMobileTasksSupportState(model, bottomBarHeight)
   ) : isDeferredOnMobileTaskProvider(provider) ? (
-    <MobileStateView title={deferredMobileTaskProviderMessage()} bottomInset={bottomBarHeight} />
+    <MobileStateView title={deferredMobileTaskProviderMessage(t)} bottomInset={bottomBarHeight} />
   ) : provider === 'jira' && !jiraConnection.connected ? (
     <JiraConnectPrompt
       credentialError={jiraConnection.credentialError}

@@ -4,7 +4,7 @@ import {
   normalizeVisibleTaskProviders,
   type TaskProvider
 } from '../../../../src/shared/work-items/task-providers'
-import { translate } from '../../i18n/mobile-i18n'
+import { translate, type Translate } from '../../i18n/mobile-i18n'
 
 // Read-only Dart on mobile is deferred, so the shared normalizer alone would let it through.
 export const DEFERRED_ON_MOBILE_TASK_PROVIDERS: readonly TaskProvider[] = ['dart']
@@ -26,8 +26,9 @@ export function normalizeMobileVisibleTaskProviders(value: unknown): TaskProvide
   return supported.length > 0 ? supported : [...DEFAULT_VISIBLE_TASK_PROVIDERS]
 }
 
-export function deferredMobileTaskProviderMessage(): string {
-  return translate(
+// The render path passes the translator in, so a compiled render never reads module state.
+export function deferredMobileTaskProviderMessage(t: Translate = translate): string {
+  return t(
     'tasks.listSurface.deferredSource',
     "This task source isn't available in Orca Mobile yet."
   )
