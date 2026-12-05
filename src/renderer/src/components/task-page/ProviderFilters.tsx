@@ -15,7 +15,10 @@ export function TaskPageProviderFilters({
   ) : taskSource === 'jira' && jiraConnected ? (
     <TaskPageJiraFilters model={model} />
   ) : taskSource === 'dart' && dartConnected ? (
-    <TaskPageDartFilters model={model} />
+    <>
+      <TaskPageListBands model={model} />
+      <TaskPageDartFilters model={model} />
+    </>
   ) : taskSource === 'gitlab' ? (
     <TaskPageGitLabFilters model={model} />
   ) : (

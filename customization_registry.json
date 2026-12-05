@@ -21,15 +21,21 @@
         "src/main/runtime/rpc/methods/integrations/dart/",
         "src/main/runtime/integrations/dart/runtime-dart-commands.ts",
         "src/preload/api/dart-bridge.ts",
+        "src/preload/api/window-ui/ui-browser-command-api.ts",
+        "src/preload/api/window-ui/ui-state-command-api.ts",
+        "src/preload/api/window-ui/ui-terminal-command-api.ts",
         "src/renderer/src/web/preload-api/web-dart-api.ts",
         "src/shared/dart/",
         "src/shared/rpc-contract/dart-params.ts",
+        "src/shared/rpc-contract/dart-write-params.ts",
         "src/shared/rpc-contract/automations/automation-task-provider-identity-param.ts",
         "src/renderer/src/runtime/runtime-dart-client.ts",
         "src/renderer/src/runtime/runtime-linked-task-provider-capabilities.ts",
         "src/renderer/src/store/slices/dart/",
         "src/renderer/src/lib/dart-issue-workspace-attachment.ts",
         "src/shared/work-items/task-source-context.test.ts",
+        "src/shared/workspace-attachments/workspace-attachment-parsing.ts",
+        "src/shared/workspace-attachments/workspace-reference-route.ts",
         "src/shared/workspace-attachments/workspace-linked-item-equality.test.ts",
         "src/renderer/src/store/slices/worktrees/create/create-worktree-dart-link-remote.test.ts",
         "src/shared/new-workspace/workspace-source.test.ts",
@@ -90,7 +96,9 @@
         "3069e7f0b3d",
         "4ff97d18bfb",
         "b565a1605de",
-        "b25ebbbd07f"
+        "b25ebbbd07f",
+        "840c1f97a06",
+        "f01b39f5c44"
       ],
       "touches_upstream_files": [
         "config/focus-setting-read-baseline.txt",
@@ -99,8 +107,10 @@
         "src/main/orcad/credentials/orcad-plaintext-credential-migration.ts",
         "src/main/runtime/client/settings/runtime-client-settings.ts",
         "src/main/runtime/construction/runtime-edge-command-controller.ts",
+        "src/main/runtime/rpc/callers/teammate-method-classes.json",
         "src/main/runtime/rpc/methods/client-state/client-ui.ts",
         "src/main/runtime/rpc/methods/client-state/ui-state-schema-parity-checks.ts",
+        "src/main/runtime/rpc/methods/lazy-integration-rpc-method-groups.ts",
         "src/main/runtime/rpc/methods/rpc-method-registry.ts",
         "src/preload/api-types.ts",
         "src/preload/api/window-ui/ui-bridge-state-and-menu-commands.ts",
@@ -137,6 +147,7 @@
         "src/shared/remote-runtime/requests/remote-runtime-request-preparation.ts",
         "src/shared/remote-runtime/requests/remote-runtime-shared-control-requests.ts",
         "src/shared/rpc-contract/automations/automation-params.ts",
+        "src/shared/rpc-contract/automations/automation-selector-params.ts",
         "src/shared/rpc-contract/rpc-params-catalog.generated.ts",
         "src/shared/settings/default-global-settings.ts",
         "src/shared/work-items/task-provider-failure.ts",
@@ -178,6 +189,7 @@
         "src/renderer/src/components/skills/setup/bundled-agent-skill-install-row.tsx",
         "src/renderer/src/components/sidebar/workspace-card/review/WorkspaceAttachmentDartStatus.tsx",
         "src/renderer/src/components/sidebar/workspace-card/review/use-dart-attachment-url-source.ts",
+        "src/renderer/src/components/sidebar/workspace-card/review/worktree-reference-peek-geometry.ts",
         "src/renderer/src/components/icons/DartIcon.tsx",
         "src/renderer/src/i18n/locales/en.json",
         "src/renderer/src/lib/work-items/task-provider-error-copy.dart.test.ts",
@@ -237,7 +249,8 @@
         "3069e7f0b3d",
         "b25ebbbd07f",
         "d8d11bbea19",
-        "6e720c2b786"
+        "6e720c2b786",
+        "840c1f97a06"
       ],
       "touches_upstream_files": [
         "src/renderer/src/components/automations/details/automation-source-display.ts",
@@ -353,7 +366,9 @@
         "b73527b49cc",
         "588b79f0984",
         "3069e7f0b3d",
-        "b25ebbbd07f"
+        "b25ebbbd07f",
+        "840c1f97a06",
+        "f01b39f5c44"
       ],
       "touches_upstream_files": [
         "mobile/src/components/icons/TaskProviderLogo.tsx",
@@ -446,7 +461,8 @@
         "1b8c3951467",
         "7a8e8ab5d01",
         "b565a1605de",
-        "07d46aea435"
+        "07d46aea435",
+        "de1bf3df632"
       ],
       "touches_upstream_files": [
         "config/react-compiler-bailout-baseline.txt",
@@ -523,9 +539,10 @@
         "docs/plans/fork-upstream-sync.md",
         "docs/plans/upstream-sync-2026-11-22.md",
         "docs/plans/upstream-sync-2026-11-26.md",
+        "docs/plans/upstream-sync-2026-12-05.md",
         "customization_registry.json"
       ],
-      "commits": ["9ef4a116ea8", "6e720c2b786", "91c8a74dcfd"],
+      "commits": ["9ef4a116ea8", "6e720c2b786", "91c8a74dcfd", "99e5549f9fd"],
       "touches_upstream_files": [".gitignore", "README.md"],
       "sync_notes": "Keep the Codex skill exceptions in .gitignore. The Codex entry points reuse the repo-local Claude Code runbooks. Upstream ignores /.claude/skills/ and docs/**, so new fork files there need force-add.",
       "known_gaps": [

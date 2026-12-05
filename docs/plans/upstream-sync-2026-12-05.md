@@ -22,6 +22,8 @@ Upstream tags each release on a side commit; the merge target is where that rele
 - v1.4.281 (2026-11-27): merge target `b92c1705ffd`, 836 commits past the last sync
 - v1.4.280 (2026-11-27): merge target `fc43d6de087`, 492 commits past the last sync
 
+The selected main-line target is not the v1.4.291 tag (`98bb6c116ee`). The tag additionally contains four reverts (#57424, #57435, #57423 and #57503) and a native-chat fold-key fix (#57429); those changes are not included in this sync.
+
 ## Customizations touched (likely conflicts)
 
 ### dart-task-provider (41 files)
@@ -151,3 +153,65 @@ Sync notes: Keep the Codex skill exceptions in .gitignore. The Codex entry point
 ### Not in the registry (0 files)
 
 - none
+
+## Deleted upstream
+
+No registry-owned paths were deleted upstream.
+The fork test suite also reported zero deleted or skipped test seeds.
+
+## Pre-existing failures
+
+Two tests in `src/main/provider-relay/host-daemon-provider-relay-route.test.ts` also failed on the upstream target in the earlier comparison.
+
+The fork suite also hit a 100 ms frame-apply timing assertion in `src/renderer/src/runtime/workspace-layout/server/server-layout-frames-lifecycle.test.ts`; all nine tests in that file passed in isolation.
+
+## Conflicts
+
+The resolutions retained upstream structure and reapplied the fork's Dart, updater, and mobile changes. Generated catalogs and skill sources were regenerated.
+
+- mobile/src/i18n/locales/en.json
+  Kept upstream locale structure and the two Dart strings still in use; dropped the obsolete provider-specific refresh label.
+- mobile/src/tasks/screen/mobile-tasks-screen-chrome.tsx
+  Took upstream’s redesigned navigation and shared refresh action, replacing provider-specific refresh labels.
+- mobile/src/tasks/task-list/mobile-task-view-options.tsx
+  Kept upstream’s localized option functions and restored the Dart label and empty state.
+- mobile/src/tasks/task-list/use-mobile-tasks-task-list-loading.tsx
+  Kept upstream’s query-cache loader and restored the deferred-provider early return with localized copy.
+- src/main/ipc/register-core-handlers/register-core-handlers.ts
+  Kept upstream’s lazy IPC registration and retained Dart handler registration.
+- src/main/ipc/ui.ts
+  Kept upstream’s lazy Jira IPC group and retained both Dart saved-view handlers.
+- src/main/runtime/construction/runtime-edge-command-controller.ts
+  Kept upstream’s lazy host loaders and restored the Dart command binding.
+- src/main/runtime/rpc/methods/rpc-method-registry.ts
+  Kept upstream’s registry split and restored Dart service registration and lazy dispatch.
+- src/main/skills/bundled-skill-install/bundled-skill-sources.ts
+  Kept upstream’s skill entries and digests and regenerated the bundled Dart entry.
+- src/main/updater/lifecycle/updater-setup.ts
+  Kept upstream’s automatic update settings and both fork-build updater guards.
+- src/renderer/src/components/sidebar/workspace-card/details/worktree-card-details-items.tsx
+  Kept upstream’s badge filters and the fork’s Dart issue visibility rule.
+- src/renderer/src/components/task-page/ProviderFilters.tsx
+  Retained Dart filters and rendered the new shared list bands for connected Dart so the source switcher and close button remain visible.
+- src/renderer/src/components/task-page/SourceBar.tsx
+  Adopted upstream’s compact toolbar while retaining the Dart account label and browser shortcut.
+- src/renderer/src/i18n/locales/en.json
+  Combined upstream’s translations with all 403 fork-added keys.
+- src/renderer/src/runtime/rpc/compatibility/runtime-capability-proof.ts
+  Combined upstream’s admission signals with the fork’s detached probes and generation invalidation.
+- src/renderer/src/runtime/rpc/compatibility/runtime-compatibility-cache.ts
+  Preserved upstream’s status subscriptions and the fork’s monotonic generation tracking.
+- src/renderer/src/runtime/rpc/compatibility/runtime-compatibility-probe.ts
+  Kept upstream’s cancellation-aware waits and the fork’s detached probes and generation checks.
+- src/renderer/src/web/preload-api/preferences/web-ui-api.ts
+  Kept upstream’s native-window API and restored the Dart saved-view API.
+- src/renderer/src/web/runtime/client/web-runtime-request-registry.ts
+  Kept upstream’s orchestration request metadata and the fork’s cleanup on synchronous send failure.
+- src/shared/remote-runtime/remote-runtime-memory-limits.ts
+  Kept upstream’s sealing overhead and binary-channel support and the fork’s frame-size preflight.
+- src/shared/rpc-contract/automations/automation-params.ts
+  Took upstream’s selector split and reapplied Dart provider identity in the extracted modules.
+- src/shared/rpc-contract/rpc-params-catalog.generated.ts
+  Regenerated the catalog with all upstream methods plus 13 Dart RPCs and two Dart saved-view RPCs.
+- src/shared/work-items/task-source-runtime-capabilities.ts
+  Added upstream’s Jira mobile capability alongside the fork’s five Dart capabilities.
