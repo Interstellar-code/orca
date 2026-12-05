@@ -32,6 +32,21 @@ export type RuntimeCompatibilityCacheEntry = {
 }
 
 export const runtimeCompatibilityChecks = new Map<string, RuntimeCompatibilityCacheEntry>()
+const compatibilityStatusListeners = new Set<(environmentId: string) => void>()
+
+/** Fires with the changed environment id, or `''` when the whole cache clears. */
+export function subscribeRuntimeCompatibilityStatus(
+  listener: (environmentId: string) => void
+): () => void {
+  compatibilityStatusListeners.add(listener)
+  return () => compatibilityStatusListeners.delete(listener)
+}
+
+export function notifyRuntimeCompatibilityStatusChanged(environmentId: string): void {
+  for (const listener of compatibilityStatusListeners) {
+    listener(environmentId)
+  }
+}
 
 // Why: identity checks on the entry cannot see a status observation on an empty cache; a counter that
 // moves on every write, clear and observation can. Values come from one monotonic source, and an
@@ -103,6 +118,7 @@ export function rememberRuntimeEnvironmentCompatibility(
   environmentId: string,
   entry: RuntimeCompatibilityCacheEntry
 ): void {
+  const previousStatus = runtimeCompatibilityChecks.get(environmentId)?.status ?? null
   // Why: saved/removed remote runtimes can churn through unique ids in long
   // renderer sessions; compatibility cache entries should not grow forever.
   runtimeCompatibilityChecks.delete(environmentId)
@@ -113,8 +129,15 @@ export function rememberRuntimeEnvironmentCompatibility(
     if (oldest === undefined) {
       break
     }
+    const evictedStatus = runtimeCompatibilityChecks.get(oldest)?.status ?? null
     runtimeCompatibilityChecks.delete(oldest)
     bumpRuntimeCompatibilityGeneration(oldest)
+    if (evictedStatus !== null) {
+      notifyRuntimeCompatibilityStatusChanged(oldest)
+    }
+  }
+  if (entry.status !== previousStatus) {
+    notifyRuntimeCompatibilityStatusChanged(environmentId)
   }
 }
 
@@ -153,13 +176,18 @@ export function clearRecentRuntimeCompatibilityFailure(
 export function clearRuntimeCompatibilityCache(environmentId?: string | null): void {
   const trimmed = environmentId?.trim()
   if (trimmed) {
-    runtimeCompatibilityChecks.delete(trimmed)
+    if (runtimeCompatibilityChecks.delete(trimmed)) {
+      notifyRuntimeCompatibilityStatusChanged(trimmed)
+    }
     bumpRuntimeCompatibilityGeneration(trimmed)
     return
   }
-  runtimeCompatibilityChecks.clear()
   generations.clear()
   generationFloor = ++generationCounter
+  if (runtimeCompatibilityChecks.size > 0) {
+    runtimeCompatibilityChecks.clear()
+    notifyRuntimeCompatibilityStatusChanged('')
+  }
 }
 
 export function markRuntimeEnvironmentCompatible(
@@ -171,6 +199,11 @@ export function markRuntimeEnvironmentCompatible(
     return
   }
   rememberRuntimeEnvironmentCompatibility(trimmed, compatibilityEntry(status ?? null, true))
+}
+
+/** The runtime the last observed status named for this environment, if any. Never issues a request. */
+export function observedRuntimeEnvironmentRuntimeId(environmentId: string): string | undefined {
+  return runtimeCompatibilityChecks.get(environmentId.trim())?.status?.runtimeId
 }
 
 /**

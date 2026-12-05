@@ -15,6 +15,10 @@ import {
   getRuntimeEnvironmentStatus,
   probeRuntimeEnvironmentStatusDetached
 } from './runtime-compatibility-probe'
+import {
+  throwIfSignalAborted,
+  waitForPromiseWithSignal
+} from '../../../../../shared/concurrency/abort-signal-reason'
 
 export type RuntimeCapabilityReadOptions = {
   // A caller reactivating against a possibly replaced host must not trust a cached positive verdict.
@@ -22,31 +26,53 @@ export type RuntimeCapabilityReadOptions = {
   /** Capabilities whose absence keeps the cached status, so an older host isn't asked again each
    *  read; an upgrade still shows once that status expires. */
   optional?: readonly RuntimeCapability[]
+  admissionSignal?: AbortSignal
+}
+
+const isCapabilityList = (value: unknown): value is readonly RuntimeCapability[] =>
+  Array.isArray(value)
+
+// Why: upstream callers pass a bare admission signal or optional list; fork callers pass options.
+function readOptions(
+  options: RuntimeCapabilityReadOptions | AbortSignal | readonly RuntimeCapability[] | undefined
+): RuntimeCapabilityReadOptions {
+  if (options === undefined) {
+    return {}
+  }
+  if (isCapabilityList(options)) {
+    return { optional: options }
+  }
+  return options instanceof AbortSignal ? { admissionSignal: options } : options
 }
 
 export async function runtimeEnvironmentSupportsCapability(
   environmentId: string,
   capability: RuntimeCapability,
   timeoutMs?: number,
-  options: RuntimeCapabilityReadOptions = {}
+  options?: RuntimeCapabilityReadOptions | AbortSignal
 ): Promise<boolean> {
-  const [supported] = await runtimeEnvironmentSupportsCapabilities(
+  const { supported } = await resolveRuntimeEnvironmentCapabilities(
     environmentId,
     [capability],
     timeoutMs,
-    options
+    readOptions(options)
   )
-  return supported
+  return supported[0]
 }
 
 export async function runtimeEnvironmentSupportsCapabilities(
   environmentId: string,
   capabilities: readonly RuntimeCapability[],
   timeoutMs?: number,
-  options: RuntimeCapabilityReadOptions = {}
+  options?: RuntimeCapabilityReadOptions | readonly RuntimeCapability[]
 ): Promise<boolean[]> {
   return (
-    await resolveRuntimeEnvironmentCapabilities(environmentId, capabilities, timeoutMs, options)
+    await resolveRuntimeEnvironmentCapabilities(
+      environmentId,
+      capabilities,
+      timeoutMs,
+      readOptions(options)
+    )
   ).supported
 }
 
@@ -86,38 +112,69 @@ async function resolveRuntimeEnvironmentCapabilities(
   options: RuntimeCapabilityReadOptions = {}
 ): Promise<{ supported: boolean[]; status: RuntimeStatus }> {
   const optional = options.optional ?? []
+  const admissionSignal = options.admissionSignal
+  const trimmed = environmentId.trim()
   const missesRequired = (supported: readonly boolean[]): boolean =>
     supported.some((ok, index) => !ok && !optional.includes(capabilities[index]!))
-  const trimmed = environmentId.trim()
+  const readFreshCached = (entry: ReturnType<typeof runtimeCompatibilityChecks.get>) => {
+    if (
+      !entry?.status ||
+      entry.statusCheckedAt === null ||
+      Date.now() - entry.statusCheckedAt >= RUNTIME_CAPABILITY_STATUS_TTL_MS
+    ) {
+      return null
+    }
+    const supported = capabilities.map(
+      (capability) => entry.status!.capabilities?.includes(capability) === true
+    )
+    if (missesRequired(supported)) {
+      // Keep protocol proof for this legacy call; next capability decision must observe in-place upgrades.
+      entry.statusCheckedAt = null
+      bumpRuntimeCompatibilityGeneration(trimmed)
+    }
+    return { supported, status: entry.status }
+  }
   const cached = runtimeCompatibilityChecks.get(trimmed)
   // Capability reads must discard rejected probes like ordinary RPCs or a recovered host stays blocked until failure TTL.
   if (!options.fresh && cached && cached.failedAt === null) {
+    let cachedError: unknown = null
+    let failed = false
     try {
-      await cached.check
-      if (
-        runtimeCompatibilityChecks.get(trimmed) === cached &&
-        cached.status &&
-        cached.statusCheckedAt !== null &&
-        Date.now() - cached.statusCheckedAt < RUNTIME_CAPABILITY_STATUS_TTL_MS
-      ) {
-        const status = cached.status
-        const supported = capabilities.map(
-          (capability) => status.capabilities?.includes(capability) === true
-        )
-        if (missesRequired(supported)) {
-          // Keep protocol proof for this legacy call; next capability decision must observe in-place upgrades.
-          cached.statusCheckedAt = null
-          bumpRuntimeCompatibilityGeneration(trimmed)
-        }
-        return { supported, status }
-      }
-    } catch {
-      // Fall through to a fresh status.get that refreshes the cache.
+      await waitForPromiseWithSignal(cached.check, admissionSignal)
+    } catch (error) {
+      cachedError = error
+      failed = true
     }
+    let current = runtimeCompatibilityChecks.get(trimmed)
+    // Join any sibling refresh already started while we awaited instead of duplicating status.get.
+    if (current && current !== cached && current.failedAt === null) {
+      try {
+        await waitForPromiseWithSignal(current.check, admissionSignal)
+        current = runtimeCompatibilityChecks.get(trimmed)
+      } catch (error) {
+        if (failed) {
+          throw cachedError
+        }
+        cachedError = error
+        failed = true
+      }
+    }
+    const fresh = !failed || current !== cached ? readFreshCached(current) : null
+    if (fresh) {
+      return fresh
+    }
+    if (failed && cached.statusCheckedAt === null) {
+      throw cachedError
+    }
+    // Fall through to a fresh status.get that refreshes the cache.
   }
-  const status = options.fresh
-    ? await probeRuntimeEnvironmentStatusDetached(trimmed, timeoutMs)
-    : await getRuntimeEnvironmentStatus(trimmed, timeoutMs)
+  throwIfSignalAborted(admissionSignal)
+  const status = await waitForPromiseWithSignal(
+    options.fresh
+      ? probeRuntimeEnvironmentStatusDetached(trimmed, timeoutMs)
+      : getRuntimeEnvironmentStatus(trimmed, timeoutMs),
+    admissionSignal
+  )
   const supported = capabilities.map(
     (capability) => status.capabilities?.includes(capability) === true
   )
