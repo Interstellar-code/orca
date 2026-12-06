@@ -523,15 +523,17 @@
     },
     {
       "id": "fork-upstream-sync-and-release-skills",
-      "title": "upstream-sync and release skills: guided upstream merge and one-command fork release",
+      "title": "Fork sync, release, and desktop build skills",
       "status": "active",
-      "summary": "Two project skills. upstream-sync lists the upstream releases the fork lacks, asks which to sync to, merges on a branch in the invoking machine's own checkout, resolves conflicts against this registry, runs the gates, reviews and merges the PR, runs release, then asks Rohit for a live Dart check in the Mac app. release publishes the GitHub Release (fork-release.yml: Mac, Linux, Windows downloads), builds and installs on Ubu, and builds the Mac app for a swap Rohit runs. config/fork/upstream-sync.sh holds the report, release-target, record-release and record-sync helpers; rebuild-and-install.sh now calls its record-release. config/fork/fork-test-suite.mjs selects and runs the fork's own tests (the step-6 gate instead of the full suite).",
+      "summary": "Three fork project skills: upstream-sync merges selected upstream releases while preserving fork customizations; release coordinates local builds and authorized Ubu deployment; desktop-build builds Mac and Windows artifacts on demand without GitHub-hosted runners. config/fork/upstream-sync.sh holds sync helpers, and config/fork/fork-test-suite.mjs selects the fork's tests.",
       "areas": ["tooling", "ci"],
       "key_paths": [
         ".agents/skills/upstream-sync/SKILL.md",
         ".agents/skills/release/SKILL.md",
+        ".agents/skills/desktop-build/SKILL.md",
         ".claude/skills/upstream-sync/SKILL.md",
         ".claude/skills/release/SKILL.md",
+        ".claude/skills/desktop-build/SKILL.md",
         "config/fork/upstream-sync.sh",
         "config/fork/swap-mac-app.sh",
         "config/fork/fork-test-suite.mjs",
@@ -544,9 +546,9 @@
       ],
       "commits": ["9ef4a116ea8", "6e720c2b786", "91c8a74dcfd", "99e5549f9fd"],
       "touches_upstream_files": [".gitignore", "README.md"],
-      "sync_notes": "Keep the Codex skill exceptions in .gitignore. The Codex entry points reuse the repo-local Claude Code runbooks. Upstream ignores /.claude/skills/ and docs/**, so new fork files there need force-add.",
+      "sync_notes": "Keep the desktop-build Claude skill exception and the Codex skill exceptions in .gitignore. Codex entry points reuse repo-local Claude runbooks. Other new fork files under ignored skill or docs paths need explicit unignore rules or force-add.",
       "known_gaps": [
-        "Windows still builds on GitHub-hosted runners; the self-hosted Windows VM runner is not set up.",
+        "Desktop builds are local and lack a qualified orcad template; Windows verification can be blocked by Defender and its installer may be unsigned.",
         "The Mac install needs Rohit to run the swap line, because auto mode blocks quitting Orca."
       ]
     }

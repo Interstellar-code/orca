@@ -11,7 +11,11 @@ const SCANNED = [
   'config/fork/*.mjs',
   '.claude/skills/*/SKILL.md'
 ]
-const CODEX_SKILLS = ['.agents/skills/upstream-sync/SKILL.md', '.agents/skills/release/SKILL.md']
+const CODEX_SKILLS = [
+  '.agents/skills/upstream-sync/SKILL.md',
+  '.agents/skills/release/SKILL.md',
+  '.agents/skills/desktop-build/SKILL.md'
+]
 // A path starts at a word boundary, so URLs, absolute paths, `$VAR/` and `../` prefixes never match.
 const REPO_PATH =
   /(?<![\w./~$@:%{}-])(?:config|src|mobile|scripts|resources|tests|docs|\.github)\/[\w@.+/-]*(?:[\w@+/-]|\.\w)/g
