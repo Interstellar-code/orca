@@ -9,9 +9,9 @@ Build Mac ARM64 on the Mac and Windows x64 on the paired `Win11 7of9` VM, direct
 
 ## Preflight
 
-1. Verify the fork remote is `Interstellar-code/orca`. Fetch fork `main` and pin its full SHA; if handed an expected SHA by `release`, stop if it differs. Use dedicated build clones, not the user's working checkout. Stop if a clone has changes that would be overwritten. Confirm the same SHA in each clone before and after its build; stop if `main` moves rather than mixing artifacts.
+1. Verify the fork remote is `Interstellar-code/orca`. Fetch fork `main` and pin its full SHA; if handed an expected SHA by `release`, stop if it differs. Use dedicated build clones, not the user's working checkout. For a build retry that requires source changes, get authorization to commit if needed, then commit and pin the new SHA before rebuilding. An authorized local candidate can be transferred with a Git bundle without pushing. Do not package a patched checkout under the previous commit's version. Confirm the pinned SHA before and after the build; if building fork `main`, stop if it moves.
 2. Check free space and toolchains before starting. Run independent Mac and Windows builds in parallel only if resources permit. Do not install dependencies or toolchains at system level without approval.
-3. Run the fork release gates on the pinned SHA: `pnpm tc` and `node config/fork/fork-test-suite.mjs --no-related`. The Mac rebuild script installs root and mobile dependencies and runs these. For Windows-only builds, first install frozen root and mobile dependencies in a suitable clean checkout at the same SHA, then run the gates there. A failure stops the normal build.
+3. Run both fork release gates on the pinned SHA: `pnpm tc` and `node config/fork/fork-test-suite.mjs --no-related`. The Mac rebuild script runs them itself; use the order and worker count below on Windows. A failure stops the build.
 4. Before either build starts, ensure its build clone has no stale `out/orcad-template`: it must be absent or verified as qualified for the exact pinned SHA. Use a fresh dedicated build clone or obtain authorization before clearing existing output. Never delete unowned data. For Windows also ensure old `dist` output cannot be mistaken for the new artifact before running the commands below.
 
 ## Mac ARM64
@@ -30,25 +30,44 @@ Never quit or replace the running Mac app. Hand off the absolute build clone pat
 
 ## Windows x64
 
-Use the `orca-cli` skill for the paired environment `Win11 7of9`; discover and use an appropriate idle terminal rather than hardcoding a terminal handle. Use a dedicated clean Windows clone of the fork at the pinned SHA. Verify tools and paths on the VM; the previous build used Node and pnpm under `%USERPROFILE%\orca-build-tools`, Rust under `%USERPROFILE%\.cargo\bin`, Python 3.12 under `%LOCALAPPDATA%\Programs\Python\Python312`, and VS 2022 C++ Build Tools. Put Node, pnpm, Cargo and the real Python ahead of WindowsApps on PATH for the entire build, including packaging. Set `PYTHON` and `npm_config_python` to the real Python executable. Verify `python3` actually executes real Python: placing the Python directory first is insufficient if it lacks `python3.exe`. If it resolves to the Microsoft Store alias, stop and fix the toolchain without changing security settings; do not claim the verifier passed by running its Python tests separately.
+Use the `orca-cli` skill to find an idle terminal on `Win11 7of9`. Start from a clean dedicated checkout at the pinned SHA with fresh output paths. Reuse the installed toolchain and dependency/download caches on the VM, not a prior `dist` or unqualified template. Verify Node and pnpm under `%USERPROFILE%\orca-build-tools`, Rust under `%USERPROFILE%\.cargo\bin`, Python 3.12 under `%LOCALAPPDATA%\Programs\Python\Python312`, and the VS 2022 C++ Build Tools, or their actual installed paths.
 
-In a PowerShell process in the pinned Windows build clone, set `ORCA_BUILD_COMMIT` to the pinned 12-character SHA, `ORCA_LOCAL_BUILD_VERSION` to `<base>-fork.local.<timestamp>.<12-character-sha>` using the base in `config/fork/upstream-release`, a Unix epoch timestamp in milliseconds, and the same SHA as `ORCA_BUILD_COMMIT`. Set `ORCA_BACKGROUND_LAUNCH=1`, `NODE_OPTIONS=--max-old-space-size=4096`, and `pnpm_config_verify_deps_before_run=false`. Unset `CI`, `GITHUB_ACTIONS`, `ORCA_WINDOWS_ARM64_BUILD`, and `ORCA_REQUIRE_ORCAD_TEMPLATE` for this local x64 build. Check the exit status of **each** native command; PowerShell's `$ErrorActionPreference` alone does not do this. Use frozen root and mobile dependency installs, then run in order:
+Put Node, pnpm, Cargo and Python ahead of WindowsApps on the process `PATH`; keep them there through packaging. Set `PYTHON` and `npm_config_python` to the real Python executable. Check where `python3.exe` resolves and run it to verify the version. If the user-local Python install contains `python.exe` but no `python3.exe`, a hard link named `python3.exe` beside `python.exe` worked on this VM; use it only in the user-local toolchain, never overwrite an existing executable, and recheck resolution. Do not rely on the Microsoft Store alias.
+
+Set `ORCA_BACKGROUND_LAUNCH=1`, `NODE_OPTIONS=--max-old-space-size=4096`, and `pnpm_config_verify_deps_before_run=false`. Unset `CI`, `GITHUB_ACTIONS`, `ORCA_WINDOWS_ARM64_BUILD`, and `ORCA_REQUIRE_ORCAD_TEMPLATE` for this local x64 build. Verify Defender antivirus and real-time protection are enabled. Run the preflight, build, and packaging as short PowerShell stages with separate logs; a single encoded command can exceed `cmd.exe`'s input limit. Preserve the environment across stages and stop on every nonzero native command exit (`$ErrorActionPreference` alone does not do this).
+
+Run the Windows Computer Use gate first, before dependency installs or native compilation. The direct Node entry point is the same check as the package script; it needs the source checkout, Node, Python and PowerShell, not the compiled app. Require `windows-handshake-ok`. Then install frozen dependencies and run both release gates before starting the build:
 
 ```text
+node config/scripts/runtime-verification/desktop-transport/verify-computer-native.mjs
 pnpm install --frozen-lockfile
 pnpm -C mobile install --frozen-lockfile
+pnpm tc
+node config/fork/fork-test-suite.mjs --no-related --max-workers 1
+```
+
+Default to one worker on `Win11 7of9`. If a test times out, isolate it with `pnpm test <test-file> --maxWorkers=1` and the release gate's timeout (currently `--testTimeout=30000`), not bare Vitest with different config. A targeted pass diagnoses the failure; it does not replace a green fork gate. Log the failing stage and keep completed stages only while the pin, build inputs, and environment remain unchanged.
+
+Before any packaging work, reconfirm the checkout matches the pin with no tracked edits, and that output and template paths met preflight. Derive `ORCA_BUILD_COMMIT` from that checkout's first 12 SHA characters and generate a fresh `ORCA_LOCAL_BUILD_VERSION` of `<base>-fork.local.<epoch-ms>.<12-character-sha>` using `config/fork/upstream-release` for the base. Never carry the previous build's version across a source fix.
+
+```text
 pnpm run build:native
-pnpm run verify:computer-native
 pnpm run build:desktop:assets
 node config/scripts/native-build/node-addons/rebuild-native-deps.mjs --platform=win32 --arch=x64 --force
 pnpm run ensure:electron-runtime
 pnpm exec electron-builder --config config/electron-builder.config.cjs --win nsis --x64 --publish never
 ```
 
+The explicit addon rebuild and Electron Builder's hook both request native rebuilds by default. Keep the known-good sequence until a separate Windows packaging trial proves a step can be removed or reused with all required binaries still present.
+
 Keep Cargo on PATH through electron-builder: the previous build silently skipped optional helpers when Cargo was missing. Confirm `dist\win-unpacked\resources\bin` contains `orca.exe`, `orca-administrator-restart.exe`, `orca-agent-hook.exe`, `orca-sidecar.exe`, `orca-terminal-host.exe`, `journal-file-lock.exe`, and `orca.cmd`. From the Windows build clone, run `node -e "console.log(JSON.parse(require('@electron/asar').extractFile('dist/win-unpacked/resources/app.asar','package.json').toString()).version)"` and verify the full version equals `ORCA_LOCAL_BUILD_VERSION` and ends in the pinned 12-character SHA. The executable's Windows ProductVersion can omit the prerelease and is not sufficient. Record size and SHA-256 of `dist\orca-windows-setup.exe` with `Get-FileHash`, and actual Authenticode status with `Get-AuthenticodeSignature`; electron-builder's signing log alone is not evidence of a signature. Record Defender's status, and whether installer execution and app startup were actually verified. Use isolated background launch for any smoke test; do not overwrite the installed app without authorization.
 
-If `verify:computer-native` fails, stop the normal build and report the failure. The last build was blocked by Defender's `HackTool:PowerShell/EmpireGetScreenshot.C` detection; this is not proof of a false positive. Never disable Defender or add exclusions. A previously approved exception applied only to that specific limited build: ask for fresh explicit approval before packaging after a failed gate, and report the failed gate, blocked feature and flagged script in the artifact handoff. Never call that artifact fully verified.
+Check that `dist\win-unpacked\resources\computer-use-windows\runtime.ps1` is present and matches the script that passed the Windows gate.
+
+If Computer Use verification fails, stop and report the exact error and detection, if any. Do not disable Defender, add exclusions, omit Computer Use, or package after a failed gate. A successful handshake is not a full Computer Use smoke test.
 
 ## Handoff
 
 Report pinned SHA, artifact locations, versions, checksums, signature status, gates and runtime checks actually performed, and failures or skipped checks. State whether each artifact contains an exact-SHA qualified `orcad` template; local builds without it are not template-qualified releases. Do not publish or represent an incomplete build as a normal release. Preserve artifacts and user data; do not delete or overwrite unrelated files.
+
+For Windows installation handoff, give the verified absolute installer path, SHA-256, full packaged version, and Authenticode status. Ask the user to close Orca, verify the hash with `Get-FileHash`, and run the matching installer. Leave Defender enabled; if Windows blocks it, capture the exact message rather than overriding the block.
