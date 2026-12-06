@@ -1,10 +1,8 @@
 // A window's call to a paired host, once no share answered it first.
-import {
-  manuallyDisconnectedResponse,
-  runtimeEnvironmentCallFailure
-} from '../requests/runtime-environment-call-failure'
+import { manuallyDisconnectedResponse } from '../requests/runtime-environment-call-failure'
 import { desktopChatCreationHistory } from '../../../runtime/client/navigation/desktop-chat-creation-history'
 import { resolveEnvironment } from '../../../../shared/remote-runtime/host-store/runtime-environment-store'
+import { runtimeEnvironmentCallFailure } from '../../../../shared/remote-runtime/rpc/runtime-rpc-call-failure'
 import type { RuntimeRpcResponse } from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { isRuntimeEnvironmentManuallyDisconnected } from './runtime-environment-manual-disconnect'
 import {
@@ -153,7 +151,7 @@ export async function callFromWindow(
       }
     )
   } catch (error) {
-    const failure = runtimeEnvironmentCallFailure(environment, args.method, error)
+    const failure = runtimeEnvironmentCallFailure(environment.runtimeId, args.method, error)
     if (failure) {
       return failure
     }
