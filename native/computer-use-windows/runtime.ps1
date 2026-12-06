@@ -1646,22 +1646,22 @@ function Get-OrcaBoundedScreenshotPayload([System.Drawing.Bitmap]$Bitmap, $Reque
 function Get-OrcaScreenshot($ScreenshotRequest, $WindowFrame, [IntPtr]$WindowHandle) {
     if ($null -eq $ScreenshotRequest -or $null -eq $WindowFrame) { return $null }
     $bitmap = $null
-    $graphics = $null
     try {
         $width = [int][Math]::Max(1, [Math]::Round($WindowFrame.width))
         $height = [int][Math]::Max(1, [Math]::Round($WindowFrame.height))
         $bitmap = [OrcaDesktopWin32]::CaptureWindow($WindowHandle, $width, $height, $WindowResponseTimeoutMilliseconds)
         if ($null -eq $bitmap) {
-            # Screen copy shows whatever is on top, so it is only the fallback for windows that render blank.
-            $bitmap = New-Object System.Drawing.Bitmap $width, $height
-            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-            $graphics.CopyFromScreen([int][Math]::Round($WindowFrame.x), [int][Math]::Round($WindowFrame.y), 0, 0, $bitmap.Size)
+            return [pscustomobject]@{
+                error = [pscustomobject]@{
+                    code = "screenshot_failed"
+                    message = "Could not capture the target window. Use --no-screenshot to inspect accessibility state only."
+                }
+            }
         }
         Get-OrcaBoundedScreenshotPayload $bitmap $ScreenshotRequest
     } catch {
         $null
     } finally {
-        if ($null -ne $graphics) { $graphics.Dispose() }
         if ($null -ne $bitmap) { $bitmap.Dispose() }
     }
 }
