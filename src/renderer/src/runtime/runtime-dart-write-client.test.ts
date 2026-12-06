@@ -10,12 +10,11 @@ import {
   DART_WRITES_V2_RUNTIME_CAPABILITY
 } from '../../../shared/dart/dart-capabilities'
 import { DART_REQUEST_TEXT_MAX_BYTES } from '../../../shared/dart/dart-text-limits'
-import { runtimeEnvironmentCallFailure } from '../../../main/ipc/runtime-environments/requests/runtime-environment-call-failure'
+import { runtimeEnvironmentCallFailure } from '../../../shared/remote-runtime/rpc/runtime-rpc-call-failure'
 import {
   REMOTE_RUNTIME_MAX_INBOUND_REQUEST_JSON_BYTES,
   serializeRemoteRuntimeRpcRequest
 } from '../../../shared/remote-runtime/remote-runtime-memory-limits'
-import type { resolveEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import type { DartTask } from '../../../shared/dart/dart-types'
 import {
   dartAddCommentForTarget,
@@ -389,10 +388,6 @@ describe('runtime Dart client writes', () => {
     })
 
     it('maps a serializer refusal through the real callRuntimeRpc path to notApplied, and any other post-dispatch exception to unknown', async () => {
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the failure builder reads only runtimeId from the environment.
-      const environment = { runtimeId: 'remote-dart' } as Awaited<
-        ReturnType<typeof resolveEnvironment>
-      >
       let hostReached = 0
       mockRemote({
         withDartCapability: true,
@@ -405,7 +400,7 @@ describe('runtime Dart client writes', () => {
               params: args.params
             })
           } catch (error) {
-            const failure = runtimeEnvironmentCallFailure(environment, args.method, error)
+            const failure = runtimeEnvironmentCallFailure('remote-dart', args.method, error)
             if (failure) {
               return failure
             }
@@ -515,12 +510,7 @@ describe('runtime Dart client writes', () => {
               params: args.params
             })
           } catch (error) {
-            const failure = runtimeEnvironmentCallFailure(
-              // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the failure builder reads only runtimeId from the environment.
-              { runtimeId: 'remote-dart' } as Awaited<ReturnType<typeof resolveEnvironment>>,
-              args.method,
-              error
-            )
+            const failure = runtimeEnvironmentCallFailure('remote-dart', args.method, error)
             if (failure) {
               return failure
             }

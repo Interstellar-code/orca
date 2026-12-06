@@ -115,7 +115,7 @@ export function openRenderedDartDetail(
     dartStatusChecked: true,
     dartStatusContextKey: getDartReadScope(settings).contextKey
   })
-  const onClose = options.onClose ?? vi.fn()
+  const onClose: () => void = options.onClose ?? vi.fn()
   const pageKey = getProviderRuntimeContextKey(settings)
   const tree = (shown: DartTask | null): React.JSX.Element => (
     <TooltipProvider>

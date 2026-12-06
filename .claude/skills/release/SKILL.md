@@ -22,14 +22,14 @@ swap need it; the GitHub Release and Ubu steps work from any host with `gh` and 
 
 ## Facts
 
-- Mac build clone: `~/.orca-fork-build/orca`. If `command -v pnpm` is empty, put a shim first on
+- Use the Mac clone path reported by `desktop-build`, not a default path. If `command -v pnpm` is empty, put a shim first on
   PATH, e.g. a scratchpad `bin/pnpm` containing `exec corepack pnpm "$@"`.
 - Ubu: SSH host `ubuntu-7of9` (Orca environment "Orca Ubu 7of9"). Build clone
   `~/.orca-fork-build/orca`, main checkout `/home/rohit/codebase/orca`, install `/opt/Orca`, unit
   `orca-serve`, web client on port 6770.
 - Scripts (all in `config/fork/`): `rebuild-and-install.sh` (`--mode mac|server`, `--install-only`;
-  it neither merges upstream nor pushes unless given `--upstream` / `--push`), `install-built-app.sh`,
-  `swap-mac-app.sh`. The Mac build is `pnpm build:mac dir --<arch>`: only `dist/mac-<arch>/Orca.app`.
+  it neither merges upstream nor pushes unless given `--upstream` / `--push`), `install-built-app.sh`.
+  The Mac build is `pnpm build:mac dir --<arch>`: only `dist/mac-<arch>/Orca.app`.
 - Gates (rebuild script and workflow): `pnpm tc` and `node config/fork/fork-test-suite.mjs --no-related`
   (registry tests plus every Dart test).
 - The existing fork release workflow requests GitHub-hosted machines. Do not dispatch it: Rohit requires local builds. Full template-qualified release automation is not yet available on self-hosted runners.
@@ -43,9 +43,23 @@ swap need it; the GitHub Release and Ubu steps work from any host with `gh` and 
 3. For authorized Ubu deployment, build in its dedicated clone with `config/fork/rebuild-and-install.sh --mode server --no-upstream --no-push`. This can install and restart the server: confirm current authorization first. Verify the build SHA, system `orca-serve` is active, and `http://127.0.0.1:6770/web-index.html` returns HTTP 200. Do not delete backups or change the main checkout without authorization.
 4. Do not publish local builds as a fully qualified release. If publication is requested, first confirm authorization, artifact provenance, platform coverage, and template qualification; stop and report missing prerequisites rather than silently weakening release gates.
 5. Report the artifact paths and checksums, installed Ubu and built Mac versions, publication status, failed gates, and missing qualification. When called from `upstream-sync`, include these in its report.
-6. Mac install (Rohit, last): confirm authorization for the swap and deletion of the previous app backup, then give him this exact line to paste, `!` first, nothing before it:
-   `! nohup ~/.orca-fork-build/orca/config/fork/swap-mac-app.sh ~/Library/Logs/orca-swap.log >/dev/null 2>&1 &`.
-   Orca quits, installs, reopens, and the backup is deleted; this session may end with it. If it
-   survives, wait for `INSTALL OK` or `INSTALL FAILED` in that log and check the installed version.
-   Fallback if Orca did not quit within 90 s: Cmd-Q, then
-   `! ~/.orca-fork-build/orca/config/fork/install-built-app.sh`.
+6. Mac install (Rohit, last): follow the [Mac install handoff](#mac-install-handoff).
+
+## Mac install handoff
+
+Confirm Rohit authorizes the swap and replacement of any existing rollback copy. Fill in the absolute clone path and full bundle version from the verified `desktop-build` output before sending the command. Do not send a command that uses the default clone or an older artifact.
+
+Rohit quits Orca with Cmd-Q, then pastes the command into **Terminal.app outside Orca**, without a leading `!`. Quitting Orca may end this session.
+
+```sh
+build='<absolute verified build clone>'
+expected='<full verified bundle version>'
+if actual=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$build/dist/mac-arm64/Orca.app/Contents/Info.plist") && [ "$actual" = "$expected" ]; then
+  ORCA_FORK_CLONE="$build" ORCA_FORK_APP_PATH=/Applications/Orca.app "$build/config/fork/install-built-app.sh"
+else
+  printf 'Install stopped: expected %s, found %s\n' "$expected" "${actual:-no readable bundle version}" >&2
+  false
+fi
+```
+
+The installer checks the signature, reopens Orca, and keeps the replaced app at `/Applications/Orca.previous.app`, superseding any older rollback copy. Afterward, read `CFBundleShortVersionString` from `/Applications/Orca.app/Contents/Info.plist` and compare the full version with `expected`; reopening alone does not prove the right build was installed.
