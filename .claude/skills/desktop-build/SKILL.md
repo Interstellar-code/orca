@@ -16,16 +16,17 @@ Build Mac ARM64 on the Mac and Windows x64 on the paired `Win11 7of9` VM, direct
 
 ## Mac ARM64
 
-Use the existing clean `~/.orca-fork-build/orca` clone, with Node and pnpm on PATH. Verify the `Orca Fork Signing` identity is available with `security find-identity -p codesigning` in the existing login keychain; the self-signed identity may not appear with `-v`. Do not create a temporary keychain or change the keychain search list. The rebuild script fetches and fast-forwards its clone, so check fork main against the pinned SHA immediately before and after it runs. If it moves, stop; treat all resulting artifacts as unverified and do not package, install, or publish them.
+Use a clean dedicated Mac build clone, with Node and pnpm on PATH. If the usual clone has local changes or outputs you need to preserve, use a fresh clone instead. Limit `origin` fetches in the build clone to `main` (`--single-branch --branch main` for a new clone); fetching every branch can fail on a case-insensitive Mac filesystem. Verify the `Orca Fork Signing` identity is available with `security find-identity -p codesigning` in the existing login keychain; the self-signed identity may not appear with `-v`. Do not create a temporary keychain or change the keychain search list. The rebuild script fetches and fast-forwards its clone, so check fork main against the pinned SHA immediately before and after it runs. If it moves, stop; treat all resulting artifacts as unverified and do not package, install, or publish them.
 
 ```sh
-cd "$HOME/.orca-fork-build/orca"
-config/fork/rebuild-and-install.sh --mode mac --no-upstream --no-push
+# Set build_clone to the absolute path of the verified build clone.
+cd "${build_clone:?set the verified build clone}" &&
+  config/fork/rebuild-and-install.sh --mode mac --clone "$PWD" --no-upstream --no-push
 ```
 
 The rebuild script invokes `config/fork/sign-fork-app.sh` itself. Verify the version in `dist/mac-arm64/Orca.app/Contents/Info.plist` ends in the pinned 12-character SHA, verify ARM64 with `lipo -archs dist/mac-arm64/Orca.app/Contents/MacOS/Orca`, and run `config/fork/sign-fork-app.sh --check dist/mac-arm64/Orca.app`. For a distributable archive, use `ditto -c -k --keepParent` on the **signed** app, then record and verify SHA-256. Do not use an archive produced before fork signing. The fork identity is self-signed; do not claim Apple notarization without proof.
 
-Never quit or replace the running Mac app. Installation is a separate user-authorized handoff through the existing release skill.
+Never quit or replace the running Mac app. Hand off the absolute build clone path and full verified bundle version using the [Mac install instructions in release](../release/SKILL.md#mac-install-handoff). Do not substitute the default clone path.
 
 ## Windows x64
 
