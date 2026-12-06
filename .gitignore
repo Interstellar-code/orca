@@ -127,10 +127,12 @@ playwright-report/
 **/.claude/settings.local.json
 
 # Ignore machine-local agent skills and track the fork's Codex workflows.
-/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/desktop-build/
 /.agents/skills/*
 !/.agents/skills/upstream-sync/
 !/.agents/skills/release/
+!/.agents/skills/desktop-build/
 /skills-lock.json
 
 # Generated Clawpatch state includes machine-local paths and review records.
