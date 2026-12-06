@@ -244,10 +244,7 @@ On the sync branch, right after the merge commit, in this order:
 
 ### 9. Release
 
-1. Run the `release` skill through its step 5 (release check); its step 6 report is replaced by
-   step 10 here. It publishes the GitHub Release
-   (Mac, Linux, Windows downloads), installs on Ubu and builds the Mac app. Its Mac swap step comes
-   last, after step 10 here, because quitting Orca can end this session.
+1. Run the `release` skill for local builds and any authorized Ubu deployment. It must not dispatch the GitHub-hosted release workflow. Report any missing qualification or unpublished release. Its Mac swap comes last, after step 10 here, because quitting Orca can end this session.
 2. Live check (Rohit, in the Mac app): after the swap, ask him to check the Tasks page shows Dart
    tasks, the board columns render, a task detail page opens with its relationships section, and
    the source chip names the server and Dart account. Never pair a headless browser or any other
@@ -257,8 +254,4 @@ On the sync branch, right after the merge commit, in this order:
 
 ### 10. Report
 
-Before the Mac swap: delete the merged sync branch on the fork and in `<checkout>`, then report to
-Rohit in the status shape: the release synced, PR link, what conflicted and how each was resolved,
-pre-existing failures recorded, release link, Ubu installed version, and, under "What's yours", the
-Mac swap line (release skill step 7) followed by the live check (step 9.2). Ask him to tell you the
-result afterwards, since this session may end when Orca quits.
+Before the Mac swap: report the release synced, PR link, conflicts and resolutions, pre-existing failures, artifact and publication status, Ubu installed version, and the release skill's Mac swap handoff followed by the live check. Delete the merged sync branch only if authorized. Ask Rohit to report the live-check result, since this session may end when Orca quits.
